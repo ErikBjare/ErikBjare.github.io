@@ -37,9 +37,10 @@ UPSTREAM = {
 FONTS = {"fa-solid-900": "fa-solid-900", "fa-brands-400": "fa-brands-400", "fa-regular-400": "fa-regular-400"}
 OUT_CSS = ROOT / "css" / "fa-subset.css"
 OUT_FONTS = ROOT / "fonts"
-# Where icon class names live: templates plus page/post/wiki sources (inline icons in content are rare but allowed).
-SCAN = ["_layouts/**/*", "_includes/**/*", "*.pug", "*.html", "*/**/*.html", "*/**/*.pug", "_blog/**/*.md", "_wiki/**/*.md", "js/*.js"]
-SKIP_DIRS = ("_site/", "node_modules/", "vendor/", ".git/")
+# Icon class names can come from any source file Jekyll renders (templates, Markdown pages anywhere, _data,
+# _config.yml), so scan every tracked text source except build output, the generated subset and this tooling.
+SCAN_SUFFIXES = {".html", ".pug", ".md", ".yml", ".yaml", ".json", ".xml", ".js", ".liquid"}
+SKIP_DIRS = ("_site/", "node_modules/", "vendor/", ".git/", "scripts/", "tests/", "css/fa-subset.css")
 ICON_RULE = re.compile(r'^(\.fa-[a-z0-9-]+:(?:before|after))(,\.fa-[a-z0-9-]+:(?:before|after))*$')
 
 
@@ -53,10 +54,10 @@ def fetch(path: str) -> bytes:
 
 def used_tokens() -> set[str]:
     tokens: set[str] = set()
-    for pattern in SCAN:
-        for f in ROOT.glob(pattern):
-            if f.is_file() and not str(f.relative_to(ROOT)).startswith(SKIP_DIRS):
-                tokens |= set(re.findall(r"(?<![a-z0-9-])fa-[a-z0-9]+(?:-[a-z0-9]+)*", f.read_text(errors="replace")))
+    for f in sorted(ROOT.rglob("*")):
+        rel = f.relative_to(ROOT).as_posix()
+        if f.suffix in SCAN_SUFFIXES and f.is_file() and not rel.startswith(SKIP_DIRS):
+            tokens |= set(re.findall(r"(?<![a-z0-9-])fa-[a-z0-9]+(?:-[a-z0-9]+)*", f.read_text(errors="replace")))
     return tokens
 
 

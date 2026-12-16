@@ -39,6 +39,7 @@ jobs:
       - name: Build
         run: |
           make build
+          pip install fonttools brotli
           python3 tests/test_icon_subset.py _site
           touch _site/.nojekyll
       - name: Deploy 🚀
